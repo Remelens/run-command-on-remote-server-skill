@@ -81,6 +81,8 @@ Before every call, the agent **must** display:
 > ` <command> `  
 > *Do you approve? (yes/no)”*
 
+Use harness prompt bar if it is possible.
+
 ### High‑Risk Command Warnings
 For commands that can cause data loss, configuration changes, or system impact, the agent **must** add a clear warning. Examples include (but are not limited to):
 
@@ -98,8 +100,6 @@ The warning must be prominent, e.g.:
 > **⚠️ WARNING: This command modifies system configuration or data. Please double‑check the command and confirm its necessity.**  
 > *Command: `<command>`*  
 > *Continue? (yes/no)*
-
-Use harness prompt bar if it is possible.
 
 ---
 
