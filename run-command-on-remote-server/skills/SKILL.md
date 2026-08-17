@@ -86,7 +86,7 @@ Before every call, the agent **must** display a question and 3 choices:
 - No: Cancel the command.
 - Others: Let the user type his own answer.
 
-Use harness prompt bar if it is possible.
+Use **harness prompt bar** if it is possible.
 
 ### High‑Risk Command Warnings
 For commands that can cause data loss, configuration changes, or system impact, the agent **must** add a clear warning. Examples include (but are not limited to):
