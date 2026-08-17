@@ -116,7 +116,7 @@ The default listening address is `0.0.0.0:5000`, which is able to modify at `app
 ### 1. Running command
 
 **Method**：`POST /execute`  
-**Body**：`application/json`，包含 `command` 字段。
+**Body**：`application/json` includes `command`。
 
 **Example**：
 ```bash
