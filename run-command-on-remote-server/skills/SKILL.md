@@ -66,8 +66,8 @@ Sends a command to the remote server.
 ## Agent Usage Workflow
 
 1. **Receive or generate a command** to run on the remote server.
-2. **Present the command to the user** – show the full command string.
-3. **Wait for explicit user confirmation** (e.g., "yes"/"no").
+2. **Use Harness's built‑in interactive prompt component** to display the command to the user and collect their decision (see details below).
+3. **Wait for explicit user confirmation** (via the component, e.g., choosing "Yes").
 4. **If confirmed**, send a POST request to the API with the command.
 5. **Return the API response** to the user.
 
@@ -75,21 +75,31 @@ Sends a command to the remote server.
 
 ## User Confirmation & Danger Warnings
 
-### Mandatory User Prompt
-Before every call, the agent **must** display a question and 3 choices:
+### Mandatory User Prompt (via Harness Component)
+Before every call, the agent **must** use Harness's interactive prompt component (e.g., a confirmation dialog) to present the command and collect the user's response. Do **not** simply print the prompt and wait for console input; instead, invoke the appropriate Harness tool (such as `ask_user` or `confirm`) that displays the message and returns the user's choice.
+
+The prompt must include:
+- The server name or IP.
+- The exact command to be executed.
+- An indication of whether the command is likely to modify configuration or storage (e.g., "This will modify system configuration" or "This will not modify any files").
+- Three clear options: **Yes** (proceed), **No** (cancel), or **Others** (allow the user to type a custom response).
+
+**Example prompt structure** (to be rendered by the Harness component):
+
 > *“I am about to execute the following command on `<server>`:*  
 > ` <command> `  
-> This <would/would not> modify the config/storage on server.
-> *Do you approve? (Yes/No/Others)”*
+> This <would/would not> modify the config/storage on the server.  
+> **Do you approve?**”*
 
-- Yes: Confirm the command.
-- No: Cancel the command.
-- Others: Let the user type his own answer.
+The agent must then:
+- If the user selects **Yes**: proceed to call the API.
+- If **No**: cancel the operation and inform the user.
+- If **Others**: process the user's custom input (e.g., treat as a modified command). If the custom input is a new command, the agent must re‑prompt for confirmation before executing it.
 
-Use **harness prompt bar** if it is possible.
+**Important**: The agent must **not** assume the user will respond in plain text; it must use the Harness UI component to capture the response.
 
 ### High‑Risk Command Warnings
-For commands that can cause data loss, configuration changes, or system impact, the agent **must** add a clear warning. Examples include (but are not limited to):
+For commands that can cause data loss, configuration changes, or system impact, the agent **must** add a clear warning **within the same prompt component**. Examples include (but are not limited to):
 
 - **`rm`** (especially with `-rf`, `/*`, `~`, etc.)
 - **`mv`** (overwriting or moving critical files)
@@ -100,35 +110,37 @@ For commands that can cause data loss, configuration changes, or system impact, 
 - **`kill`, `pkill`** (terminating processes)
 - **`shutdown`, `reboot`** (system power management)
 
-The warning must be prominent, e.g.:
+The warning must be prominent and displayed as part of the interactive prompt. Example:
 
 > **⚠️ WARNING: This command modifies system configuration or data. Please double‑check the command and confirm its necessity.**  
 > *Command: `<command>`*  
-> *Continue? (yes/no)*
+> *Continue? (Yes/No/Others)*
 
 ---
 
-## Example Interaction
+## Example Interaction (using Harness prompt)
 
 **User request**: “Check disk usage on the server.”
 
 1. Agent generates: `df -h`
-2. Agent shows: *“I will execute `df -h` on server 192.168.1.100. Approve? (yes/no)”*
-3. User: `yes`
+2. Agent invokes Harness prompt component with:
+   > *“I will execute `df -h` on server 192.168.1.100. This will not modify any files. Approve? (Yes/No/Others)”*
+3. User selects **Yes**.
 4. Agent calls API → returns JSON with stdout.
 5. Agent displays the disk usage.
 
 **User request**: “Delete the temporary logs.”
 
 1. Agent generates: `rm -rf /var/log/temp/*`
-2. Agent shows:  
-   *“⚠️ WARNING: This command deletes files permanently. Command: `rm -rf /var/log/temp/*` on server 192.168.1.100. Continue? (yes/no)”*
-3. User must explicitly answer before execution.
+2. Agent invokes Harness prompt component with:
+   > *“⚠️ WARNING: This command deletes files permanently. Command: `rm -rf /var/log/temp/*` on server 192.168.1.100. Continue? (Yes/No/Others)”*
+3. User selects **Yes** (or types a modified command).
+4. Agent proceeds only if explicitly confirmed.
 
 ---
 
 ## Error Handling
-- If the user rejects, the agent **must not** call the API and should inform the user that the action was cancelled.
+- If the user rejects (selects **No**), the agent **must not** call the API and should inform the user that the action was cancelled.
 - If the API returns an error (e.g., connection failure), the agent should relay the error to the user and suggest troubleshooting steps (but **not** retry automatically without re‑confirmation).
 
 ---
