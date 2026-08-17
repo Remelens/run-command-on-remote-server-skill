@@ -76,10 +76,15 @@ Sends a command to the remote server.
 ## User Confirmation & Danger Warnings
 
 ### Mandatory User Prompt
-Before every call, the agent **must** display:
+Before every call, the agent **must** display a question and 3 choices:
 > *“I am about to execute the following command on `<server>`:*  
 > ` <command> `  
-> *Do you approve? (yes/no)”*
+> This <would/would not> modify the config/storage on server.
+> *Do you approve? (Yes/No/Others)”*
+
+- Yes: Confirm the command.
+- No: Cancel the command.
+- Others: Let the user type his own answer.
 
 Use harness prompt bar if it is possible.
 
